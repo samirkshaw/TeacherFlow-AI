@@ -7,6 +7,7 @@
     <title>TeacherFlow AI - Teacher Dashboard</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="src/js/config.js"></script>
     <style>
     /* ── BASE STYLES (previously in src/css/dashboard.css) ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -683,8 +684,6 @@
 
     
     <script>
-        const API_BASE = "https://hq-dopamine-ps-04-undt.vercel.app";
-
         const teacherRaw = localStorage.getItem('teacherData');
         if (!localStorage.getItem('userRole') || 
             localStorage.getItem('userRole') !== 'teacher' || 

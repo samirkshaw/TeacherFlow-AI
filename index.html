@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="src/js/config.js"></script>
     <style>
         *,
         *::before,
@@ -563,8 +564,7 @@
             btn.style.opacity = '0.75';
             btn.disabled = true;
 
-            const API_BASE = "https://hq-dopamine-ps-04-undt.vercel.app";
-
+            
             try {
                 if (selectedRole === 'teacher') {
                     const response = await fetch(API_BASE + '/teacher-login', {
