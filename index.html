@@ -676,18 +676,7 @@
         // ── ROLE SELECTION ──
         let selectedRole = null;
 
-        const DEMO_ACCOUNTS = {
-            teacher: [
-                { label: 'Mr. Raj (Math)', email: 'raj.kumar@teacherflow.edu', pass: 'raj123' },
-                { label: 'Ms. Priya (Chem)', email: 'priya.nair@teacherflow.edu', pass: 'priya123' },
-                { label: 'Mr. Arun (Phys)', email: 'arun.mehta@teacherflow.edu', pass: 'arun123' }
-            ],
-            student: [
-                { label: 'Aarav Sharma', email: 'aarav.sharma@gmail.com', pass: 'aarav.123' },
-                { label: 'Sneha Kapoor', email: 'sneha.kapoor@gmail.com', pass: 'sneha.123' },
-                { label: 'Priya Verma', email: 'priya.verma@gmail.com', pass: 'priya.123' }
-            ]
-        };
+        // Demo credentials are provisioned privately through backend environment variables.
 
         function clearLoginError() {
             document.getElementById('loginError').textContent = '';
@@ -700,25 +689,9 @@
             btn.disabled = false;
         }
 
-        function fillDemoCredentials(email, pass) {
-            document.getElementById('emailInput').value = email;
-            document.getElementById('passwordInput').value = pass;
-            clearLoginError();
-        }
-
-        function renderDemoAccounts(role) {
+        function renderDemoAccounts() {
             const box = document.getElementById('demoAccountsBox');
-            const list = DEMO_ACCOUNTS[role] || [];
-            if (!list.length) {
-                box.innerHTML = '';
-                return;
-            }
-            box.innerHTML = `
-                <div class="demo-accounts-title">Quick Demo Login</div>
-                <div class="demo-chips">
-                    ${list.map((acc) => `<button type="button" class="demo-chip" onclick="fillDemoCredentials('${acc.email}','${acc.pass}')">${acc.label}</button>`).join('')}
-                </div>
-            `;
+            box.innerHTML = '<p class="demo-accounts-title">Use credentials provided by your project administrator.</p>';
         }
 
         function selectRole(role) {
@@ -749,8 +722,8 @@
 
         function showForgotInfo() {
             const box = document.querySelector('#comingSoonOverlay .coming-soon-dialog');
-            box.querySelector('h3').textContent = 'Demo Passcodes';
-            box.querySelector('p').textContent = 'Use one of the Quick Demo Login buttons below the login form, or check the README for all demo Teacher & Student credentials.';
+            box.querySelector('h3').textContent = 'Password assistance';
+            box.querySelector('p').textContent = 'Demo accounts are provisioned privately by the project administrator. Contact them to receive or reset your credentials.';
             document.getElementById('comingSoonOverlay').classList.add('is-open');
         }
 
