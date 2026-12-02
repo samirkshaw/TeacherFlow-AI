@@ -1098,7 +1098,7 @@ async function openClass(title, classId) {
   currentClassId = classId;
   const teacherTopics = getTeacherTopics();
   try {
-    const response = await fetch(`${API_BASE}/students-by-class/${classId}`);
+    const response = await fetch(`${API_BASE}/students-by-class/${classId}`, { headers: { Authorization: `Bearer ${localStorage.getItem('authToken') || ''}` } });
     const classStudents = await response.json();
     students = (Array.isArray(classStudents) ? classStudents : []).map((student) => {
       const filteredTopics = (student.topics || []).filter((topic) => teacherTopics.includes(topic.name));
@@ -1381,7 +1381,7 @@ async function fetchModalGeminiInsight() {
   try {
     const response = await fetch(`${API_BASE}/ai-insight`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('authToken') || ''}` },
       body: JSON.stringify({
         student: {
           name: activeModalStudent.name,
