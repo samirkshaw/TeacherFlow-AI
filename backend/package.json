@@ -1,15 +1,20 @@
 {
   "name": "teacherflow-backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "Express API and Gemini AI insight backend for TeacherFlow AI",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/*.test.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "edtech",
+    "classroom-analytics",
+    "gemini-ai",
+    "express"
+  ],
+  "author": "Team HQ Dopamine (DevWrap 2.0)",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

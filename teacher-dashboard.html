@@ -78,7 +78,156 @@
     .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
     .btn-secondary { padding: 11px 24px; background: #f3f4f6; color: #374151; border: 1px solid var(--secondary); border-radius: 10px; font-family: 'Outfit', sans-serif; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; margin-top: 8px; }
     .btn-secondary:hover { background: #e5e7eb; }
-</style>
+
+/* Mobile Responsive CSS */
+.mobile-menu-btn {
+  display: none;
+  background: none;
+  border: 1px solid rgba(255,255,255,0.2);
+  color: var(--primary);
+  font-size: 1.2rem;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 768px) {
+  aside.sidebar {
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    height: 56px;
+    z-index: 200;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    border-right: none;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    background: rgba(15,23,42,0.96);
+    backdrop-filter: blur(20px);
+  }
+
+  .sidebar-header {
+    padding: 0;
+    border-bottom: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sidebar-header p {
+    display: none;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sidebar-footer {
+    padding: 0;
+    border-top: none;
+    margin-top: 0;
+  }
+
+  .logout-btn {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    width: auto;
+  }
+
+  .nav-links {
+    position: fixed;
+    top: 56px;
+    left: 0;
+    width: 100%;
+    max-height: 0;
+    background: rgba(15,23,42,0.98);
+    overflow-y: auto;
+    transition: max-height 0.28s ease, padding 0.28s ease;
+    z-index: 199;
+    padding: 0 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .nav-links.open {
+    max-height: 70vh;
+    padding: 12px 14px;
+  }
+
+  main.main {
+    margin-left: 0;
+    margin-top: 56px;
+    padding: 16px 12px;
+  }
+
+  .dashboard-header {
+    margin-bottom: 16px;
+  }
+
+  .dashboard-header h1 {
+    font-size: 1.4rem;
+  }
+
+  .dashboard-header .subtitle {
+    font-size: 0.85rem;
+  }
+
+  .analytics-grid, .dashboard-bottom-grid, .classes-grid, .modal-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .card {
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .card h3 {
+    font-size: 1rem;
+    margin-bottom: 12px;
+  }
+
+  .chart-card {
+    min-height: 180px;
+  }
+
+  .chart-card canvas {
+    height: 220px !important;
+  }
+
+  .student-table {
+    font-size: 0.85rem;
+  }
+
+  .student-table th, .student-table td {
+    padding: 8px 10px;
+  }
+
+  .student-table th {
+    font-size: 0.7rem;
+  }
+
+  .btn-primary, .btn-secondary {
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    width: 100%;
+    margin-bottom: 8px;
+    margin-right: 0;
+  }
+}
+    </style>
     <style>
         .page-section {
             display: none;
@@ -420,6 +569,7 @@
 
     <div class="app">
         <aside class="sidebar">
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileMenu()" aria-label="Toggle navigation">☰</button>
             <div class="sidebar-header" onclick="goToTeacherHome()" style="cursor: pointer;" title="Home">
                 <h2>TeacherFlow AI</h2>
                 <p style="font-size: 0.75rem; color: #888; margin-top: 4px;">Dashboard Home</p>
@@ -465,6 +615,7 @@
                     </div>
                     <div class="card">
                         <h3>Students Needing Attention</h3>
+                        <div class="table-scroll">
                         <table class="student-table">
                             <thead>
                                 <tr>
@@ -479,6 +630,7 @@
                                 <!-- Populated via JS -->
                             </tbody>
                         </table>
+                        </div>
                     </div>
                 </section>
             </div>
@@ -502,6 +654,7 @@
 
                 <div class="card">
                     <h3>Detected Learning Gaps</h3>
+                    <div class="table-scroll">
                     <table class="student-table">
                         <thead>
                             <tr>
@@ -516,6 +669,7 @@
                             <!-- Populated via JS -->
                         </tbody>
                     </table>
+                    </div>
                 </div>
             </div>
 
@@ -528,6 +682,7 @@
                 </div>
                 
                 <div class="card">
+                    <div class="table-scroll">
                     <table class="student-table">
                         <thead>
                             <tr>
@@ -542,6 +697,7 @@
                             <!-- Populated via JS -->
                         </tbody>
                     </table>
+                    </div>
                 </div>
             </div>
 
@@ -606,7 +762,7 @@
                                 <div
                                     style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--secondary);">
                                     <span style="font-size:0.9rem;color:#666;">Topics Covered</span>
-                                    <strong style="font-size:0.82rem;">Algebra, Calculus, Trig, Geometry</strong>
+                                    <strong id="topicsCoveredSummary" style="font-size:0.82rem;">Algebra, Calculus, Trig, Geometry</strong>
                                 </div>
                                 <div style="display:flex;justify-content:space-between;padding:12px 0;">
                                     <span style="font-size:0.9rem;color:#666;">Next Class</span>
@@ -643,12 +799,12 @@
     </div>
 
     <!-- STUDENT DETAIL MODAL -->
-    <div class="modal-overlay" id="studentModal">
+    <div class="modal-overlay" id="studentModal" onclick="if(event.target===this)closeStudentDetail()">
         <div class="modal-card">
             <button class="close-btn" onclick="closeStudentDetail()">✕</button>
             <header class="modal-header">
                 <h2 id="modalStudentName">Student Name</h2>
-                <p>Mathematics Overview</p>
+                <p id="modalStudentSubtitle">Subject Overview</p>
             </header>
             <div class="modal-grid">
                 <div class="card stat-card">
@@ -662,8 +818,9 @@
                     <ul class="topic-list" id="modalTopicList"></ul>
                 </div>
                 <div class="card ai-card">
-                    <div class="ai-header">
-                        <h3>🤖 AI Insights Panel</h3>
+                    <div class="ai-header" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                        <h3 style="margin-bottom:0;">🤖 AI Insights Panel</h3>
+                        <button type="button" class="btn-secondary" id="modalAiBtn" style="margin:0;padding:6px 12px;font-size:0.82rem;" onclick="fetchModalGeminiInsight()">✨ Generate Gemini Insight</button>
                     </div>
                     <div class="ai-content">
                         <p><strong>Weak Areas:</strong> <span id="aiWeakAreas"></span></p>
@@ -685,12 +842,17 @@
     
     <script>
         const teacherRaw = localStorage.getItem('teacherData');
+        let teacherData = null;
+        try {
+            teacherData = teacherRaw ? JSON.parse(teacherRaw) : null;
+        } catch (err) {
+            teacherData = null;
+        }
         if (!localStorage.getItem('userRole') || 
             localStorage.getItem('userRole') !== 'teacher' || 
-            !teacherRaw) {
+            !teacherData) {
             window.location.href = 'index.html';
         }
-        const teacherData = JSON.parse(teacherRaw);
 
         function logout() {
             localStorage.removeItem('userRole');
@@ -699,9 +861,21 @@
             window.location.href = 'index.html';
         }
 
+        function toggleMobileMenu() {
+            document.getElementById('navLinks')?.classList.toggle('open');
+        }
+
+        function closeMobileMenu() {
+            document.getElementById('navLinks')?.classList.remove('open');
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
+            if (!teacherData) return;
             document.getElementById('teacher-name').textContent = teacherData.name;
             document.getElementById('teacher-subject').textContent = teacherData.subject;
+            const dateInput = document.getElementById('classDate');
+            if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
+            populateClassSubjectOptions();
 
             if (teacherData.classes && teacherData.classes.length > 0) {
                 buildSidebarAccordion(teacherData.classes);
@@ -713,6 +887,19 @@
 
         let currentClassType = null;
         let navHistory = [];
+
+        function populateClassSubjectOptions() {
+            const sel = document.getElementById('classSubject');
+            const summaryEl = document.getElementById('topicsCoveredSummary');
+            const topics = getTeacherTopics();
+            if (sel && topics.length) {
+                const options = [teacherData.subject, ...topics];
+                sel.innerHTML = options.map((opt) => `<option>${opt}</option>`).join('');
+            }
+            if (summaryEl && topics.length) {
+                summaryEl.textContent = topics.slice(0, 4).join(', ');
+            }
+        }
 
         function buildSidebarAccordion(classes) {
             const navLinks = document.getElementById('navLinks');
@@ -726,6 +913,7 @@
                         <li id="nav-${className}-dashboard"><a href="javascript:void(0)" onclick="selectClass('${className}', 'dashboard')">Dashboard</a></li>
                         <li id="nav-${className}-students"><a href="javascript:void(0)" onclick="selectClass('${className}', 'students')">Students</a></li>
                         <li id="nav-${className}-weakness"><a href="javascript:void(0)" onclick="selectClass('${className}', 'weakness')">Weakness Detection</a></li>
+                        <li id="nav-${className}-classes"><a href="javascript:void(0)" onclick="selectClass('${className}', 'classes')">Classes</a></li>
                         <li id="nav-${className}-alerts"><a href="javascript:void(0)" onclick="selectClass('${className}', 'alerts')">Alerts</a></li>
                     </ul>
                 </li>
@@ -740,7 +928,8 @@
         }
 
         function goToTeacherHome() {
-            if (teacherData.classes && teacherData.classes.length > 0) {
+            closeMobileMenu();
+            if (teacherData?.classes && teacherData.classes.length > 0) {
                 selectClass(teacherData.classes[0], 'dashboard');
             }
         }
@@ -750,6 +939,8 @@
                 navHistory.pop();
                 const prevState = navHistory[navHistory.length - 1];
                 selectClass(prevState.classType, prevState.section, true);
+            } else if (currentClassType) {
+                selectClass(currentClassType, 'dashboard', true);
             }
         }
 
@@ -763,6 +954,7 @@
 
         function selectClass(className, sectionName = 'dashboard', isBacking = false) {
             if (!className) return;
+            closeMobileMenu();
             if (currentClassType !== className || !students.length) {
                 currentClassType = className;
                 const classTitle = `Class ${className}`;
@@ -831,13 +1023,13 @@
             document.getElementById('totalClassCount').textContent = past.length + today.length;
             document.getElementById('upcomingCount').textContent = upcoming.length;
             if (upcoming.length) {
-                const d = new Date(upcoming[0].date);
+                const d = new Date(upcoming[0].date + 'T00:00:00');
                 document.getElementById('nextClassDate').textContent = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             }
         }
 
         function buildClassCard(c) {
-            const d = new Date(c.date);
+            const d = new Date(c.date + 'T00:00:00');
             const dateStr = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
             const map = { today: ['badge-today', '✅ Today', 'today'], upcoming: ['badge-upcoming', '🗓 Upcoming', 'upcoming'], past: ['badge-past', 'Completed', 'past'] };
             const [badgeClass, badgeText, cardClass] = map[c.type] || map.past;
@@ -878,10 +1070,6 @@
             t.classList.add('show');
             setTimeout(() => t.classList.remove('show'), 2800);
         }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('classDate').value = new Date().toISOString().split('T')[0];
-        });
     </script>
 <script>
 /* ── teacher.js inlined ── */
@@ -965,7 +1153,7 @@ function renderStudentTable() {
   const tbody = document.getElementById('studentTableBody');
   if (!tbody) return;
   tbody.innerHTML = students.map(s => `
-    <tr onclick="openStudentDetail('${s.name}')" style="cursor:pointer;">
+    <tr onclick="openStudentDetail('${s.roll}')" style="cursor:pointer;">
       <td><strong>${s.name}</strong><br><small style="color:#888">${s.roll}</small></td>
       <td>${s.attendance}%</td>
       <td style="color:${s.avgScore>=70?'#22c55e':s.avgScore>=50?'#f59e0b':'#ef4444'}">${s.avgScore}%</td>
@@ -983,7 +1171,7 @@ function renderNeedsAttention() {
     return;
   }
   tbody.innerHTML = atRisk.map(s => `
-    <tr onclick="openStudentDetail('${s.name}')" style="cursor:pointer;">
+    <tr onclick="openStudentDetail('${s.roll}')" style="cursor:pointer;">
       <td><strong>${s.name}</strong></td>
       <td>${s.className}</td>
       <td style="color:#ef4444">${s.overallScore}%</td>
@@ -1006,7 +1194,7 @@ function renderLearningGaps() {
   tbody.innerHTML = gaps.map(g => `
     <tr>
       <td><strong>${g.topic}</strong></td>
-      <td>Mathematics</td>
+      <td>${teacherData.subject}</td>
       <td>${g.affected} student${g.affected!==1?'s':''}</td>
       <td style="color:${g.avg<50?'#ef4444':g.avg<70?'#f59e0b':'#22c55e'}">${g.avg}%</td>
       <td>${g.sev}</td>
@@ -1102,7 +1290,7 @@ function initChart() {
 }
 
 function initTrendChart() {
-  const subjectMatch = { 'Math': 'Math', 'Chemistry': 'Chemistry', 'Physics': 'Physics' };
+  const subjectMatch = { 'Mathematics': 'Math', 'Math': 'Math', 'Chemistry': 'Chemistry', 'Physics': 'Physics' };
   const targetSubject = subjectMatch[teacherData.subject] || teacherData.subject;
   const weekDates = [
     ['2026-04-01', '2026-04-02'],
@@ -1161,10 +1349,14 @@ function populateTable() {
   renderStudentTable();
 }
 
-function openStudentDetail(name) {
-  const s = students.find(s => s.name === name);
+let activeModalStudent = null;
+
+function openStudentDetail(rollOrName) {
+  const s = students.find(st => st.roll === rollOrName || st.name === rollOrName);
   if (!s) return;
+  activeModalStudent = s;
   document.getElementById('modalStudentName').textContent = s.name;
+  document.getElementById('modalStudentSubtitle').textContent = `${teacherData.subject} Overview · Class ${s.className}`;
   document.getElementById('modalAttendance').textContent = s.attendance + '%';
   document.getElementById('modalAssignments').textContent = `${s.assignmentsDone}/${s.assignmentsTotal || 0}`;
   document.getElementById('modalAvgScore').textContent = s.avgScore + '%';
@@ -1179,15 +1371,50 @@ function openStudentDetail(name) {
   document.getElementById('studentModal').classList.add('open');
 }
 
+async function fetchModalGeminiInsight() {
+  if (!activeModalStudent) return;
+  const btn = document.getElementById('modalAiBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+  }
+  try {
+    const response = await fetch(`${API_BASE}/ai-insight`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        student: {
+          name: activeModalStudent.name,
+          rollNo: activeModalStudent.roll,
+          class: activeModalStudent.className,
+          subject: teacherData.subject,
+          attendance: activeModalStudent.attendance,
+          overallScore: activeModalStudent.avgScore,
+          effortLevel: activeModalStudent.effort,
+          topics: activeModalStudent.topics.map(t => ({ name: t.n, score: t.s }))
+        }
+      })
+    });
+    const insight = await response.json();
+    document.getElementById('aiWeakAreas').textContent = insight.weakAreas || 'None';
+    document.getElementById('aiRootCause').textContent = insight.rootCause || '—';
+    document.getElementById('aiActionPlan').textContent = insight.actionPlan || '—';
+    document.getElementById('aiRecommendation').textContent = insight.teacherNote || '—';
+    showToast(insight.source === 'gemini' ? '✨ Gemini AI insight loaded!' : '✨ AI insight updated!');
+  } catch (err) {
+    console.error('Gemini modal insight error:', err);
+    showToast('⚠️ Unable to reach AI service.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '✨ Generate Gemini Insight';
+    }
+  }
+}
+
 function closeStudentDetail() {
   document.getElementById('studentModal').classList.remove('open');
 }
-
-document.addEventListener('DOMContentLoaded', () => {
-  if (teacherData.classes && teacherData.classes.length > 0) {
-    selectClass(teacherData.classes[0]);
-  }
-});
 </script>
 </body>
 

@@ -1187,13 +1187,82 @@
       .avatar-info,
       .nav-item span:not(.nav-icon),
       .nav-label,
-      .sidebar-footer {
+      .logout-text {
         display: none;
+      }
+
+      .sidebar-footer {
+        padding: 12px 0;
+        text-align: center;
       }
 
       main.main {
         margin-left: 60px;
+        padding: 18px 14px;
       }
+    }
+
+    .subject-filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .subject-filter-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .subject-filter-btn:hover,
+    .subject-filter-btn.active {
+      background: rgba(212, 175, 55, 0.16);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .ai-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .ai-header-row .card-title {
+      margin-bottom: 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      z-index: 4000;
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
     }
   </style>
 </head>
@@ -1234,9 +1303,11 @@
             class="nav-icon">📊</span><span>Dashboard</span></button>
         <button class="nav-item" onclick="showSection('subjects',this)"><span
             class="nav-icon">📚</span><span>Subjects</span></button>
+        <button class="nav-item" onclick="showSection('classes',this)"><span
+            class="nav-icon">🗓️</span><span>Classes</span></button>
       </nav>
       <div class="sidebar-footer">
-        <a class="logout-link" onclick="logout()">🚪 Logout</a>
+        <a class="logout-link" onclick="logout()" title="Logout">🚪 <span class="logout-text">Logout</span></a>
       </div>
     </aside>
 
@@ -1257,11 +1328,11 @@
             <div class="grid-2 dashboard-top-row">
               <div class="card">
                 <div class="card-title">📈 Overall Performance</div>
-                <div style="display: flex; gap: 20px; align-items: flex-start;">
-                  <div style="flex: 1; min-width: 0;">
+                <div class="overall-performance-split">
+                  <div style="min-width: 0;">
                     <div id="dash-performance"></div>
                   </div>
-                  <div style="flex: 1; min-width: 0;">
+                  <div class="trend-panel" style="min-width: 0;">
                     <div class="trend-panel-title">My Score Trend</div>
                     <div style="position: relative; height: 300px; width: 100%;">
                       <canvas id="studentTrendChart"></canvas>
@@ -1271,7 +1342,10 @@
               </div>
             </div>
             <div class="card">
-              <div class="card-title">🤖 AI Insights</div>
+              <div class="ai-header-row">
+                <div class="card-title">🤖 AI Insights</div>
+                <button type="button" class="btn btn-outline" id="btn-ai-refresh" style="padding: 5px 12px; font-size: 12px;" onclick="generateStudentAIInsight()">✨ Generate Gemini Insight</button>
+              </div>
               <div class="insight-grid" id="dash-insights"></div>
             </div>
             <div class="card">
@@ -1304,6 +1378,7 @@
               <div class="subtitle" id="subj-meta"></div>
             </div>
           </div>
+          <div class="subject-filter-bar" id="subject-filter-bar"></div>
           <div class="subject-grid" id="subjects-grid"></div>
         </div>
         <div id="subject-detail">
@@ -1394,6 +1469,8 @@
     </main>
   </div>
 
+  <div id="studentToast" class="toast" role="status" aria-live="polite"></div>
+
   <div id="comingSoonOverlay" class="coming-soon-overlay" role="dialog" aria-modal="true" aria-labelledby="comingSoonTitle" onclick="if (event.target === this) hideComingSoon()">
     <div class="coming-soon-dialog" onclick="event.stopPropagation()">
       <h3 id="comingSoonTitle">Coming soon</h3>
@@ -1483,10 +1560,12 @@
       document.getElementById('sidebar-initials').textContent = inits;
       document.getElementById('sidebar-name').textContent = s.name;
       document.getElementById('sidebar-roll').textContent = s.rollNo;
+      const classesMeta = document.getElementById('classes-meta');
+      if (classesMeta) classesMeta.textContent = `${s.subject} · Class ${s.class}`;
 
       renderDashboard(s);
       renderSubjects(s);
-      renderMiniCalendar(s);
+      renderMiniCalendar(s.rawAttendance || s.attendance);
     }
 
     function logout() {
@@ -1611,9 +1690,6 @@
     }
 
     function renderStudentTrendChart(student) {
-      console.log('Student scores available:', student?.scores?.length);
-      console.log('Student topics available:', student?.topics?.length);
-
       const trendCanvas = document.getElementById('studentTrendChart');
       if (!trendCanvas) return;
       if (studentTrendChart) {
@@ -1677,10 +1753,47 @@
       });
     }
 
+    async function generateStudentAIInsight() {
+      if (!currentStudent) return;
+      const btn = document.getElementById('btn-ai-refresh');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Analyzing...';
+      }
+      try {
+        const res = await fetch(`${API_BASE}/ai-insight`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ student: currentStudent })
+        });
+        const data = await res.json();
+        const items = [
+          { label: '🔴 Weak Areas', value: data.weakAreas || 'None identified' },
+          { label: '🔍 Root Cause', value: data.rootCause || '—' },
+          { label: '🎯 Action Plan', value: data.actionPlan || '—' },
+          { label: '👩‍🏫 Teacher Note', value: data.teacherNote || '—' }
+        ];
+        document.getElementById('dash-insights').innerHTML = items.map(i => `
+          <div class="insight-item">
+            <div class="insight-item-label">${i.label}</div>
+            <div class="insight-item-value">${i.value}</div>
+          </div>`).join('');
+        showStudentToast(data.source === 'gemini' ? '✨ Gemini AI insight updated!' : '✨ AI study plan generated!');
+      } catch (err) {
+        console.error('AI insight error:', err);
+        showStudentToast('⚠️ Could not reach AI service. Showing local insights.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '✨ Generate Gemini Insight';
+        }
+      }
+    }
+
     function buildInsights(s) {
       const risk = riskLevel(s);
       const weakTopics = s.topics.filter(t => t.score < 50).map(t => t.name);
-      const avgScore = Math.round(s.topics.reduce((a, t) => a + t.score, 0) / s.topics.length);
+      const avgScore = s.topics.length ? Math.round(s.topics.reduce((a, t) => a + t.score, 0) / s.topics.length) : 0;
       return [
         { label: "📊 Risk Level", value: `<span class="risk-indicator risk-${risk}"><span class="risk-dot dot-${risk}"></span>${riskLabel(risk)}</span>` },
         { label: "🎯 Average Score", value: `<strong>${avgScore}%</strong> across all topics` },
@@ -1698,13 +1811,37 @@
     // ════════════════════════════════
     // SUBJECTS
     // ════════════════════════════════
+    let selectedSubjectFilter = 'All';
+
+    function filterSubjects(subject, btn) {
+      selectedSubjectFilter = subject;
+      document.querySelectorAll('.subject-filter-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (currentStudent) renderSubjectsGrid(currentStudent);
+    }
+
     function renderSubjects(s) {
-      document.getElementById('subj-meta').textContent = s.subject + ' · ' + s.class;
-      document.getElementById('subjects-grid').innerHTML = s.topics.map((t, i) => {
+      document.getElementById('subj-meta').textContent = s.subject + ' · Class ' + s.class;
+      const subjects = ['All', ...new Set(s.topics.map(t => t.subject || s.subject).filter(Boolean))];
+      const filterBar = document.getElementById('subject-filter-bar');
+      if (filterBar) {
+        filterBar.innerHTML = subjects.map(sub => `
+          <button type="button" class="subject-filter-btn ${sub === selectedSubjectFilter ? 'active' : ''}" onclick="filterSubjects('${sub}', this)">${sub}</button>
+        `).join('');
+      }
+      renderSubjectsGrid(s);
+    }
+
+    function renderSubjectsGrid(s) {
+      const filtered = s.topics
+        .map((t, i) => ({ ...t, idx: i, topicSubject: t.subject || s.subject }))
+        .filter(t => selectedSubjectFilter === 'All' || t.topicSubject === selectedSubjectFilter);
+
+      document.getElementById('subjects-grid').innerHTML = filtered.map((t) => {
         const cls = t.score >= 70 ? 'good' : t.score >= 50 ? 'ok' : 'weak';
-        return `<div class="subject-card ${cls}" onclick="openSubjectDetail(${i})">
+        return `<div class="subject-card ${cls}" onclick="openSubjectDetail(${t.idx})">
       <div class="subject-title">${t.name}</div>
-      <div class="subject-sub">${s.subject} · ${s.class}</div>
+      <div class="subject-sub">${t.topicSubject} · Class ${s.class}</div>
       <div class="progress-wrap">
         <div class="progress-label"><span>Score</span><span>${t.score}/${t.maxScore}</span></div>
         <div class="progress-bar"><div class="progress-fill ${fillClass(t.score)}" style="width:${t.score}%"></div></div>
@@ -1717,10 +1854,12 @@
     function openSubjectDetail(idx) {
       const s = currentStudent;
       const t = s.topics[idx];
+      if (!t) return;
+      const topicSubject = t.subject || s.subject;
       document.getElementById('subjects-list-view').style.display = 'none';
       document.getElementById('subject-detail').classList.add('open');
       document.getElementById('detail-subject-name').textContent = t.name;
-      document.getElementById('detail-subject-sub').textContent = s.subject + ' · ' + s.class;
+      document.getElementById('detail-subject-sub').textContent = topicSubject + ' · Class ' + s.class;
       const cls = t.score >= 70 ? 'success' : t.score >= 50 ? 'warn' : 'danger';
       document.getElementById('detail-badge').innerHTML =
         `<span class="badge badge-${cls}">${t.score >= 70 ? '✅ Proficient' : t.score >= 50 ? '⚡ Developing' : '❌ Needs Help'}</span>`;
@@ -1728,13 +1867,13 @@
     <div style="font-size:28px;font-weight:800;color:${t.score >= 70 ? 'var(--success)' : t.score >= 50 ? 'var(--warn)' : 'var(--danger)'};margin-bottom:6px;">${t.score}%</div>
     <div style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;">Your score in ${t.name}</div>
     <div class="progress-bar" style="height:12px;margin-bottom:20px;"><div class="progress-fill ${fillClass(t.score)}" style="width:${t.score}%"></div></div>
-    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">Compared to class average</div>
+    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">Compared to class benchmark</div>
     <div class="progress-wrap">
       <div class="progress-label"><span>You</span><span>${t.score}%</span></div>
       <div class="progress-bar"><div class="progress-fill ${fillClass(t.score)}" style="width:${t.score}%"></div></div>
     </div>
     <div class="progress-wrap">
-      <div class="progress-label"><span>Class Avg</span><span>65%</span></div>
+      <div class="progress-label"><span>Benchmark</span><span>65%</span></div>
       <div class="progress-bar"><div class="progress-fill fill-primary" style="width:65%"></div></div>
     </div>`;
       const risk = t.score >= 70 ? 'low' : t.score >= 50 ? 'medium' : 'high';
@@ -1767,39 +1906,70 @@
     // QUICK GLANCE MINI-CALENDAR
     // ════════════════════════════════
     function renderMiniCalendar(attendanceData) {
-      // Handle case where attendanceData is a number (percentage)
-      if (typeof attendanceData === 'number' || !Array.isArray(attendanceData)) {
-          attendanceData = []; // treat as empty, just show plain calendar
+      if (!Array.isArray(attendanceData)) {
+          attendanceData = [];
       }
 
-      let present = [];
-      let absent = [];
-      if (attendanceData.length > 0) {
-          attendanceData.forEach((item, index) => {
-              if (item.status === 'present') present.push(index + 1);
-              if (item.status === 'absent') absent.push(index + 1);
-          });
+      const statusByDay = {};
+      let year = 2026;
+      let monthIndex = 3; // April (0-indexed)
+
+      if (attendanceData.length > 0 && attendanceData[0].date) {
+          const parts = attendanceData[0].date.split('-').map(Number);
+          if (parts.length === 3 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+              year = parts[0];
+              monthIndex = parts[1] - 1;
+          }
       }
 
+      attendanceData.forEach((item, index) => {
+          if (item.date) {
+              const dayNum = Number(item.date.split('-')[2]);
+              if (!Number.isNaN(dayNum)) statusByDay[dayNum] = item.status;
+          } else {
+              statusByDay[index + 1] = item.status;
+          }
+      });
+
+      const firstDow = new Date(year, monthIndex, 1).getDay();
+      const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+      const monthName = new Date(year, monthIndex, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      let html = '<div class="calendar-grid">';
+
+      let html = `<div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px;">${monthName}</div>`;
+      html += '<div class="calendar-grid">';
       days.forEach(d => { html += `<div class="cal-header">${d}</div>`; });
-      for (let i = 0; i < 30; i++) {
-        const day = i + 1;
-        const dow = i % 7;
+      for (let empty = 0; empty < firstDow; empty++) {
+          html += '<div class="cal-day"></div>';
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dow = (firstDow + day - 1) % 7;
         const isWeekend = dow === 0 || dow === 6;
-        if (isWeekend) {
-          html += `<div class="cal-day" style="background:var(--secondary);color:var(--text-secondary);">${day}</div>`;
-        } else if (present.includes(day)) {
-          html += `<div class="cal-day cal-present">${day}</div>`;
-        } else if (absent.includes(day)) {
-          html += `<div class="cal-day cal-absent">${day}</div>`;
+        const status = statusByDay[day];
+        if (status === 'present') {
+          html += `<div class="cal-day cal-present" title="Present">${day}</div>`;
+        } else if (status === 'absent') {
+          html += `<div class="cal-day cal-absent" title="Absent">${day}</div>`;
+        } else if (isWeekend) {
+          html += `<div class="cal-day" style="background:var(--secondary);color:var(--text-secondary);opacity:0.65;">${day}</div>`;
         } else {
           html += `<div class="cal-day" style="background:rgba(255,255,255,0.03);color:var(--text-secondary);">${day}</div>`;
         }
       }
       html += '</div>';
+      html += `<div class="cal-legend">
+        <span><span class="legend-dot" style="background:var(--success);"></span>Present</span>
+        <span><span class="legend-dot" style="background:var(--danger);"></span>Absent</span>
+      </div>`;
       document.getElementById('quick-calendar-render').innerHTML = html;
+    }
+
+    function showStudentToast(msg) {
+      const toast = document.getElementById('studentToast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2800);
     }
 
     // ════════════════════════════════
@@ -1807,7 +1977,7 @@
     // ════════════════════════════════
     function markUnderstood() {
       document.getElementById('help-panel').classList.remove('show');
-      alert('✅ Marked as Understood. Keep it up!');
+      showStudentToast('✅ Marked as Understood. Keep it up!');
     }
     function markNeedHelp() {
       document.getElementById('help-panel').classList.toggle('show');

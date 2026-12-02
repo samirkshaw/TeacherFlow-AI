@@ -414,9 +414,16 @@
         }
 
         @media (max-width: 900px) {
+            html,
+            body {
+                overflow: auto;
+                height: auto;
+            }
+
             .split-layout {
                 flex-direction: column;
-                overflow-y: auto;
+                height: auto;
+                min-height: 100vh;
             }
 
             .hero-section {
@@ -427,7 +434,152 @@
 
             .action-section {
                 width: 100%;
+                padding: 40px 24px;
             }
+        }
+
+        /* Mobile Responsive Styles (375px target) */
+        @media (max-width: 480px) {
+            .split-layout {
+                flex-direction: column;
+                overflow-y: auto;
+            }
+
+            .hero-section {
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                min-height: 30vh;
+                padding: 24px 16px;
+            }
+
+            .hero-content {
+                max-width: 100%;
+            }
+
+            .brand-title {
+                font-size: clamp(1.5rem, 6vw, 2rem);
+            }
+
+            .typing-container {
+                font-size: clamp(0.9rem, 3vw, 1.1rem);
+                margin-bottom: 24px;
+            }
+
+            .hero-carousel {
+                margin: 16px 0;
+                border-radius: var(--radius);
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            }
+
+            .action-section {
+                width: 100%;
+                padding: 20px 16px;
+            }
+
+            .admin-login {
+                top: 16px;
+                right: 16px;
+                padding: 6px 12px;
+                font-size: 11px;
+            }
+
+            .panel {
+                padding: 32px 20px;
+            }
+
+            .roles-container {
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .role-card {
+                width: 100%;
+                max-width: 260px;
+                margin: 0 auto;
+                min-height: 44px;
+                touch-action: manipulation;
+            }
+
+            .role-card h3 {
+                font-size: 1rem;
+            }
+
+            .role-card p {
+                font-size: 0.8rem;
+                margin-bottom: 16px;
+            }
+
+            .role-image-container {
+                aspect-ratio: 4/3;
+            }
+
+            .glass-panel {
+                padding: 24px 20px;
+                border-radius: 14px;
+            }
+
+            .input-group input {
+                padding: 12px 14px;
+                font-size: 14px;
+                border-radius: 8px;
+            }
+
+            .login-btn {
+                padding: 13px;
+                font-size: 15px;
+                border-radius: 8px;
+            }
+
+            /* Override for mobile form spacing */
+            .input-group {
+                margin-bottom: 16px;
+            }
+
+            /* Stack checkboxes and better error messages */
+            #loginError {
+                font-size: 0.85rem;
+                margin-top: 8px;
+            }
+        }
+
+        .demo-accounts-box {
+            margin-top: 18px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px dashed rgba(212, 175, 55, 0.35);
+            background: rgba(212, 175, 55, 0.06);
+        }
+
+        .demo-accounts-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--gold);
+            margin-bottom: 8px;
+        }
+
+        .demo-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .demo-chip {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: 'Outfit', sans-serif;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: border-color 0.2s, color 0.2s;
+        }
+
+        .demo-chip:hover {
+            border-color: var(--gold);
+            color: var(--gold);
         }
     </style>
 </head>
@@ -446,13 +598,9 @@
                     </div>
                 </div>
                 <div class="hero-carousel">
-                    <!-- <img class="carousel-slide"
-                        src="https://images.unsplash.com/photo-1620712943543-bcc4638d9f8d?q=80&w=800"
-                        alt="AI Analytics">
-                    <img class="carousel-slide"
-                        src="https://images.unsplash.com/photo-1551288049-bbda4833effb?q=80&w=800" alt="Data Dashboard"> -->
-                    <img class="carousel-slide"
-                        src="https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?q=80&w=800" alt="Learning">
+                    <img class="carousel-slide" src="src/images/carousel_1.png" alt="AI Classroom Analytics">
+                    <img class="carousel-slide" src="src/images/carousel_2.png" alt="Student Performance Insights">
+                    <img class="carousel-slide" src="src/images/carousel_3.png" alt="Early Gap Detection">
                 </div>
             </div>
         </div>
@@ -468,9 +616,7 @@
                     <div class="role-card teacher-theme" onclick="selectRole('teacher')"
                         onmouseenter="startParticles(event,'#d4af37')" onmouseleave="stopParticles()">
                         <div class="role-image-container">
-                            <img src="https://www.dreamstime.com/photos-images/teaching-programming-classroom-engaging-teacher.html"
-                                onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=400&q=80'"
-                                alt="Teacher" class="role-image">
+                            <img src="src/images/teacher_avatar.png" alt="Teacher" class="role-image">
                         </div>
                         <h3>Teacher</h3>
                         <p>Access class insights and analytics</p>
@@ -478,8 +624,7 @@
                     <div class="role-card student-theme" onclick="selectRole('student')"
                         onmouseenter="startParticles(event,'#64748b')" onmouseleave="stopParticles()">
                         <div class="role-image-container">
-                            <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&q=80&w=400"
-                                alt="Student" class="role-image">
+                            <img src="src/images/student_avatar.png" alt="Student" class="role-image">
                         </div>
                         <h3>Student</h3>
                         <p>Track your learning and performance</p>
@@ -490,29 +635,29 @@
             <!-- Login Panel -->
             <div class="panel" id="enterPanel">
                 <div class="glass-panel">
-                    <button class="back-btn" onclick="resetSelection()">← Back</button>
+                    <button type="button" class="back-btn" onclick="resetSelection()">← Back</button>
                     <div class="login-header">
                         <h2 id="enterTitle">Welcome</h2>
                         <p id="enterSubtitle">Please enter your details</p>
                     </div>
-                    <div class="login-form">
+                    <form class="login-form" onsubmit="handleLogin(event)">
                         <div class="input-group">
                             <span class="input-label">Identifier</span>
-                            <input type="text" id="emailInput" autocomplete="off" spellcheck="false"
-                                placeholder="hello@teacherflow.ai" />
+                            <input type="email" id="emailInput" autocomplete="email" spellcheck="false"
+                                placeholder="hello@teacherflow.ai" oninput="clearLoginError()" />
                         </div>
                         <div class="input-group">
                             <span class="input-label">Passcode</span>
-                            <input type="text" id="passwordInput" autocomplete="off" spellcheck="false" placeholder="••••••••"
-                                style="-webkit-text-security: disc;" />
+                            <input type="password" id="passwordInput" autocomplete="current-password" placeholder="••••••••"
+                                oninput="clearLoginError()" />
                         </div>
                         <div class="form-actions">
-                            <a href="#" class="forgot-password">Forgot Passcode?</a>
+                            <a href="#" class="forgot-password" onclick="event.preventDefault(); showForgotInfo();">Forgot Passcode?</a>
                         </div>
-                        <button type="button" class="login-btn" id="enterBtn"
-                            onclick="handleLogin(event)">Enter</button>
+                        <button type="submit" class="login-btn" id="enterBtn">Enter</button>
                         <p id="loginError" style="color: #ef4444; text-align: center; margin-top: 10px; font-size: 0.9rem;"></p>
-                    </div>
+                    </form>
+                    <div class="demo-accounts-box" id="demoAccountsBox"></div>
                 </div>
             </div>
         </div>
@@ -531,8 +676,57 @@
         // ── ROLE SELECTION ──
         let selectedRole = null;
 
+        const DEMO_ACCOUNTS = {
+            teacher: [
+                { label: 'Mr. Raj (Math)', email: 'raj.kumar@teacherflow.edu', pass: 'raj123' },
+                { label: 'Ms. Priya (Chem)', email: 'priya.nair@teacherflow.edu', pass: 'priya123' },
+                { label: 'Mr. Arun (Phys)', email: 'arun.mehta@teacherflow.edu', pass: 'arun123' }
+            ],
+            student: [
+                { label: 'Aarav Sharma', email: 'aarav.sharma@gmail.com', pass: 'aarav.123' },
+                { label: 'Sneha Kapoor', email: 'sneha.kapoor@gmail.com', pass: 'sneha.123' },
+                { label: 'Priya Verma', email: 'priya.verma@gmail.com', pass: 'priya.123' }
+            ]
+        };
+
+        function clearLoginError() {
+            document.getElementById('loginError').textContent = '';
+        }
+
+        function resetSubmitButton() {
+            const btn = document.getElementById('enterBtn');
+            btn.textContent = 'Enter';
+            btn.style.opacity = '1';
+            btn.disabled = false;
+        }
+
+        function fillDemoCredentials(email, pass) {
+            document.getElementById('emailInput').value = email;
+            document.getElementById('passwordInput').value = pass;
+            clearLoginError();
+        }
+
+        function renderDemoAccounts(role) {
+            const box = document.getElementById('demoAccountsBox');
+            const list = DEMO_ACCOUNTS[role] || [];
+            if (!list.length) {
+                box.innerHTML = '';
+                return;
+            }
+            box.innerHTML = `
+                <div class="demo-accounts-title">Quick Demo Login</div>
+                <div class="demo-chips">
+                    ${list.map((acc) => `<button type="button" class="demo-chip" onclick="fillDemoCredentials('${acc.email}','${acc.pass}')">${acc.label}</button>`).join('')}
+                </div>
+            `;
+        }
+
         function selectRole(role) {
             selectedRole = role;
+            clearLoginError();
+            resetSubmitButton();
+            document.getElementById('emailInput').value = '';
+            document.getElementById('passwordInput').value = '';
             document.getElementById('selectionPanel').classList.remove('visible');
             document.getElementById('enterPanel').classList.add('visible');
             document.getElementById('enterTitle').textContent = role === 'teacher' ? 'Teacher Login' : 'Student Login';
@@ -540,22 +734,43 @@
                 ? 'Access your class dashboard'
                 : 'View your performance portal';
             document.getElementById('emailInput').placeholder = role === 'teacher'
-                ? 'teacher@school.edu'
-                : 'student@school.edu';
+                ? 'raj.kumar@teacherflow.edu'
+                : 'aarav.sharma@gmail.com';
+            renderDemoAccounts(role);
         }
 
         function resetSelection() {
             selectedRole = null;
+            clearLoginError();
+            resetSubmitButton();
             document.getElementById('enterPanel').classList.remove('visible');
             document.getElementById('selectionPanel').classList.add('visible');
+        }
+
+        function showForgotInfo() {
+            const box = document.querySelector('#comingSoonOverlay .coming-soon-dialog');
+            box.querySelector('h3').textContent = 'Demo Passcodes';
+            box.querySelector('p').textContent = 'Use one of the Quick Demo Login buttons below the login form, or check the README for all demo Teacher & Student credentials.';
+            document.getElementById('comingSoonOverlay').classList.add('is-open');
         }
 
         async function handleLogin(e) {
             if (e) e.preventDefault();
             const identifier = document.getElementById('emailInput').value.trim().toLowerCase();
             const passcode = document.getElementById('passwordInput').value.trim();
-            if (!identifier || !passcode) {
-                document.getElementById('loginError').textContent = 'Please fill all fields.';
+
+            // Email format validation
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!identifier) {
+                document.getElementById('loginError').textContent = 'Please enter your email/identifier.';
+                return;
+            }
+            if (!emailPattern.test(identifier)) {
+                document.getElementById('loginError').textContent = 'Please enter a valid email address.';
+                return;
+            }
+            if (!passcode) {
+                document.getElementById('loginError').textContent = 'Please enter your password.';
                 return;
             }
 
@@ -614,6 +829,9 @@
 
         // ── COMING SOON ──
         function showComingSoon() {
+            const box = document.querySelector('#comingSoonOverlay .coming-soon-dialog');
+            box.querySelector('h3').textContent = 'Coming soon';
+            box.querySelector('p').textContent = 'This section will be added in the future when the website is built as a full-stack application.';
             document.getElementById('comingSoonOverlay').classList.add('is-open');
         }
         function hideComingSoon() {

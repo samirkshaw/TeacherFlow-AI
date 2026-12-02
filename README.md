@@ -1,105 +1,156 @@
 # TeacherFlow AI
 
-> AI-powered classroom intelligence — detect learning gaps early, act before students fall behind.
+> AI-powered classroom intelligence — detect learning gaps early and act before students fall behind.
 
-## What It Does
+TeacherFlow AI gives teachers real-time visibility into student performance across subjects and topics, flags at-risk learners, visualizes topic-level weaknesses, and generates Gemini-powered insights. Students get a personal portal with subject filters, score trends, an attendance calendar, assignment completion tracking, and AI-assisted study recommendations.
 
-TeacherFlow AI gives teachers real-time visibility into every student's performance across subjects and topics, automatically flagging struggling students and generating Gemini-powered insights. Students get a personal dashboard showing their scores, attendance, weak areas, and AI-generated action plans.
+---
 
 ## Live Demo
 
 - **Frontend:** https://hq-dopamine-ps-04-43c3.vercel.app
 - **Backend API:** https://hq-dopamine-ps-04-undt.vercel.app
 
-## Test Credentials
-
-| Role | Email | Password |
-|---|---|---|
-| Teacher (Math) | raj.kumar@teacherflow.edu | raj123 |
-| Teacher (Chemistry) | priya.nair@teacherflow.edu | priya123 |
-| Teacher (Physics) | arun.mehta@teacherflow.edu | arun123 |
-| Student | aarav.sharma@gmail.com | aarav.123 |
-| student | sneha.kapoor@gmail.com | sneha.123 |
-| student | priya.vermar@gmail.com | priya.123 |
+---
 
 ## Features
 
-**Teacher Dashboard**
-- Subject-specific class analytics (Math / Chemistry / Physics)
-- Average performance by topic — bar chart from real data
-- Students needing attention (score below 50%)
-- Weakness detection heatmap
-- AI insights per student via Gemini API
+### Role-Based Entry (`index.html`)
+- Split-screen glassmorphism landing & login portal with interactive particle canvas and feature carousel
+- Role selection for **Teacher** and **Student** portals
+- Quick Demo Login chips for instant testing without manual credential lookup
 
-**Student Dashboard**
-- Personal performance tracking across all subjects
-- Topic-wise score breakdown with progress bars
-- Attendance calendar
-- Assignment completion tracking
-- AI-generated weak areas, root cause, and action plan
+### Teacher Dashboard (`teacher-dashboard.html`)
+- Class-by-class sidebar navigation across assigned sections (`10-A`, `10-B`, `10-C`)
+- Subject-filtered analytics for **Math**, **Chemistry**, and **Physics**
+- Average performance by topic (bar chart) and weekly class score trend (line chart) via Chart.js
+- **Students Needing Attention** (< 50% average) and **Weakness Detection** heatmap & gap severity table
+- **Class Schedule & Topic Log** (`Classes` view) to record past, today's, and upcoming lessons
+- **Alerts** center with persistent alert dismissal (`localStorage`)
+- **Student Detail Modal** with topic breakdown and on-demand **Gemini AI Insights** (`POST /ai-insight`)
+
+### Student Dashboard (`student-dashboard.html`)
+- Personal overview with overall score, attendance rate, assignment completion ring, and risk indicator
+- Topic-wise progress bars and weekly score trend line chart
+- April attendance calendar aligned to real dates with present/absent legend
+- Filterable **Subjects** grid (`All`, `Math`, `Physics`, `Chemistry`) with per-topic detail view
+- On-demand **Gemini AI Study Plan** (`POST /ai-insight`) with automatic local fallback
+
+---
+
+## Demo Credentials
+
+| Role | Email | Password |
+|---|---|---|
+| Teacher (Math) | `raj.kumar@teacherflow.edu` | `raj123` |
+| Teacher (Chemistry) | `priya.nair@teacherflow.edu` | `priya123` |
+| Teacher (Physics) | `arun.mehta@teacherflow.edu` | `arun123` |
+| Student (`CSE101`) | `aarav.sharma@gmail.com` | `aarav.123` |
+| Student (`CSE104`) | `sneha.kapoor@gmail.com` | `sneha.123` |
+| Student (`CSE102`) | `priya.verma@gmail.com` | `priya.123` |
+
+---
 
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | HTML, CSS, Vanilla JS, Chart.js |
-| Backend | Node.js, Express 4 |
-| AI | Google Gemini 1.5 Flash |
-| Data | JSON (students.json, teachers.json) |
-| Deployment | Vercel (frontend + backend) |
+| Frontend | HTML5, CSS3, Vanilla JavaScript, Chart.js (CDN) |
+| Backend | Node.js, Express 4, CORS, dotenv |
+| AI | Google Gemini (`@google/generative-ai`, `gemini-2.5-flash`) |
+| Data | Flat JSON (`backend/data/students.json`, `backend/data/teachers.json`) |
+| Deployment | Vercel (static frontend + serverless Express backend) |
+
+---
 
 ## Project Structure
 
-```
-HQ-DOPAMINE_-PS04/
-├── index.html                  ← Login page
-├── student-dashboard.html      ← Student portal
-├── teacher-dashboard.html      ← Teacher portal
+```text
+TeacherFlow-AI/
+├── index.html                    # Role selection & login portal
+├── teacher-dashboard.html        # Teacher analytics, weakness detection, alerts & classes
+├── student-dashboard.html        # Student performance, trends, subjects & AI study plan
 ├── src/
-│   ├── css/
-│   │   ├── styles.css
-│   │   └── dashboard.css
+│   ├── images/                   # Carousel slides and role avatars
 │   └── js/
-│       ├── main.js             ← Login logic
-│       └── teacher.js          ← Teacher dashboard logic
-└── backend/
-    ├── server.js               ← Express API
-    ├── vercel.json
-    └── data/
-        ├── students.json       ← 30 students, 18 scores each
-        └── teachers.json       ← 3 teachers with subject/class assignments
+│       └── config.js             # Environment-aware API_BASE configuration
+├── backend/
+│   ├── server.js                 # Express API & /ai-insight Gemini proxy
+│   ├── package.json              # Backend dependencies & test script
+│   ├── vercel.json               # Vercel serverless routing
+│   ├── .env.example              # Environment variable template
+│   ├── data/
+│   │   ├── students.json         # 30 demo students across 10-A, 10-B, 10-C
+│   │   └── teachers.json         # 3 demo teachers with subject & class assignments
+│   └── test/
+│       └── server.test.js        # Automated API test suite (node:test)
+├── .gitignore
+├── CLAUDE.md
+├── LICENSE
+└── README.md
 ```
+
+---
 
 ## API Routes
 
 | Method | Route | Description |
 |---|---|---|
-| POST | /login | Student authentication |
-| POST | /teacher-login | Teacher authentication |
-| GET | /students | All students |
-| GET | /student/:rollNo | Single student |
-| GET | /students-by-class/:className | Filter by 10-A, 10-B, 10-C |
-| GET | /students-by-subject/:subject | Filter by Math, Chemistry, Physics |
-| POST | /ai-insight | Gemini AI analysis for a student |
+| `GET` | `/health` | Service health check |
+| `POST` | `/login` | Student authentication |
+| `POST` | `/teacher-login` | Teacher authentication |
+| `GET` | `/students` | All 30 transformed student records |
+| `GET` | `/student/:rollNo` | Single student by roll number (e.g. `CSE101`) |
+| `GET` | `/students-by-class/:className` | Filter students by class (`10-A`, `10-B`, `10-C`) |
+| `GET` | `/students-by-subject/:subject` | Filter students by subject (`Math`, `Chemistry`, `Physics`) |
+| `POST` | `/ai-insight` | Generate Gemini AI insight (falls back gracefully if no API key) |
 
-## Setup
+---
+
+## Local Setup & Testing
+
+### 1. Clone the repository
 
 ```bash
-# Clone
 git clone https://github.com/DEVWRAP2/HQ-DOPAMINE_-PS04.git
+cd HQ-DOPAMINE_-PS04
+```
 
-# Backend
+### 2. Configure & run the backend
+
+```bash
 cd backend
 npm install
-node server.js
+cp .env.example .env
+# Edit backend/.env and add your GEMINI_API_KEY (optional — local fallback works without it)
+npm start
+```
 
-# Frontend — open index.html in browser
+The backend runs at `http://localhost:3001`.
 
-Built for Devwrap 2.0 — Open Innovation Track
-👥 The Team
-Built with ❤️ during DevWrap2.0 by: SC ECE @ AOT
+### 3. Run the frontend
 
-1. Samir Kumar Shaw 
+Open `index.html` using a local static server (for example VS Code **Live Server** or `npx serve .` from the project root).  
+`src/js/config.js` automatically points to `http://localhost:3001` when served from `localhost`, `127.0.0.1`, or `file://`, and uses the deployed Vercel API in production.
+
+### 4. Run backend tests
+
+```bash
+cd backend
+npm test
+```
+
+---
+
+## Team
+
+Built for **DevWrap 2.0 — Open Innovation Track** by **Team HQ Dopamine (SC ECE @ AOT)**:
+
+1. Samir Kumar Shaw
 2. Samiksha Singh
 3. Monomoy Dikshit
 4. Mamun Aktar
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

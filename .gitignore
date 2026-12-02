@@ -1,3 +1,9 @@
 node_modules/
 backend/node_modules/
 .env
+backend/.env
+.claude/
+.vercel/
+*.log
+.DS_Store
+Thumbs.db
