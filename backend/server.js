@@ -218,7 +218,11 @@ app.get('/students-by-subject/:subject', requireAuth, requireTeacher, async (req
     } catch (err) { console.error('Error loading subject students:', err); return res.status(500).json({ error: 'Internal server error' }); }
 });
 
-app.post('/ai-insight', requireAuth, requireTeacher, async (req, res) => {
+app.post('/ai-insight', requireAuth, async (req, res) => {
+    const requestedRoll = req.body?.student?.rollNo;
+    if (req.auth.role !== 'teacher' && !(req.auth.role === 'student' && req.auth.rollNo === requestedRoll)) {
+        return res.status(403).json({ error: 'You may only request insights for your own record.' });
+    }
     const { student } = req.body || {};
     if (!student || typeof student !== 'object') {
         return res.status(400).json({ error: 'Request body must include a student object.' });
