@@ -38,10 +38,19 @@ TeacherFlow AI gives teachers real-time visibility into student performance acro
 
 ---
 
-## Demo Credentials
+## Authentication & Environment Setup
 
-| Role | Email | Password |
-|---|---|---|
+The repository contains synthetic dashboard data only. Passwords are not stored in tracked JSON files. Authentication requires privately provisioned accounts and secrets in `backend/.env`.
+
+1. Generate a random `AUTH_SECRET` (at least 32 characters).
+2. Generate a unique scrypt password hash for each account using the command in `backend/.env.example`.
+3. Add account metadata and the generated hash to `TEACHERFLOW_USERS_JSON`. Teacher accounts must list only their assigned classes; student accounts must have their own `rollNo`.
+4. Set `FRONTEND_ORIGIN` to the exact deployed frontend origin.
+5. Never commit `.env` or share the generated credentials publicly.
+
+Existing demo passwords from earlier versions should be considered compromised and rotated. Existing deployed Vercel environment variables must be updated before login works. The server returns 503 when authentication secrets are not configured.
+
+---|---|---|
 | Teacher (Math) | `raj.kumar@teacherflow.edu` | `raj123` |
 | Teacher (Chemistry) | `priya.nair@teacherflow.edu` | `priya123` |
 | Teacher (Physics) | `arun.mehta@teacherflow.edu` | `arun123` |
