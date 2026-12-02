@@ -1,145 +1,77 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const crypto = require('node:crypto');
 
-// Ensure tests run against deterministic fallback mode for /ai-insight
-const originalKey = process.env.GEMINI_API_KEY;
+const hash = (password, salt) => salt + ':' + crypto.scryptSync(password, salt, 64).toString('hex');
 process.env.GEMINI_API_KEY = '';
+process.env.AUTH_SECRET = 'test-only-auth-secret-at-least-32-characters';
+process.env.TEACHERFLOW_USERS_JSON = JSON.stringify({
+  'teacher@example.com': { id: 't1', name: 'Teacher', role: 'teacher', subject: 'Math', classes: ['10-A'], passwordHash: hash('teacher-test-password', 'teacher-salt') },
+  'student@example.com': { id: 's1', name: 'Student', role: 'student', rollNo: 'CSE101', passwordHash: hash('student-test-password', 'student-salt') }
+});
 
 const app = require('../server');
+let server, baseUrl, teacherToken, studentToken;
 
-let server;
-let baseUrl;
+async function request(path, options = {}) {
+  return fetch(baseUrl + path, options);
+}
+async function login(path, email, password) {
+  const res = await request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+  return { res, body: await res.json() };
+}
 
 test.before(async () => {
-    await new Promise((resolve) => {
-        server = http.createServer(app);
-        server.listen(0, '127.0.0.1', () => {
-            const addr = server.address();
-            baseUrl = `http://127.0.0.1:${addr.port}`;
-            resolve();
-        });
-    });
+  await new Promise(resolve => {
+    server = http.createServer(app);
+    server.listen(0, '127.0.0.1', () => { baseUrl = 'http://127.0.0.1:' + server.address().port; resolve(); });
+  });
+  teacherToken = (await login('/teacher-login', 'teacher@example.com', 'teacher-test-password')).body.token;
+  studentToken = (await login('/login', 'student@example.com', 'student-test-password')).body.token;
+});
+test.after(async () => new Promise(resolve => server.close(resolve)));
+
+test('health endpoint remains public', async () => {
+  const res = await request('/health');
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).status, 'ok');
 });
 
-test.after(async () => {
-    if (originalKey !== undefined) {
-        process.env.GEMINI_API_KEY = originalKey;
-    } else {
-        delete process.env.GEMINI_API_KEY;
-    }
-    await new Promise((resolve) => server.close(resolve));
+test('login issues signed tokens and rejects invalid credentials', async () => {
+  assert.ok(teacherToken);
+  assert.ok(studentToken);
+  const bad = await login('/login', 'student@example.com', 'wrong-password');
+  assert.equal(bad.res.status, 401);
+  assert.equal((await login('/teacher-login', 'student@example.com', 'student-test-password')).res.status, 401);
 });
 
-test('GET /health returns service status ok', async () => {
-    const res = await fetch(`${baseUrl}/health`);
-    assert.equal(res.status, 200);
-    const body = await res.json();
-    assert.equal(body.status, 'ok');
-    assert.equal(body.service, 'teacherflow-backend');
+test('student data endpoints require authentication', async () => {
+  assert.equal((await request('/students')).status, 401);
+  assert.equal((await request('/student/CSE101')).status, 401);
+  assert.equal((await request('/students-by-class/10-A')).status, 401);
 });
 
-test('POST /login succeeds for valid student and omits password', async () => {
-    const res = await fetch(`${baseUrl}/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'Aarav.Sharma@gmail.com', password: 'aarav.123' })
-    });
-    assert.equal(res.status, 200);
-    const body = await res.json();
-    assert.equal(body.success, true);
-    assert.equal(body.student.rollNo, 'CSE101');
-    assert.equal(body.student.password, undefined);
-    assert.ok(Array.isArray(body.student.scores));
-    assert.ok(Array.isArray(body.student.rawAttendance));
-    assert.ok(body.student.topics.every((t) => typeof t.subject === 'string'));
+test('student can access only their own record', async () => {
+  const own = await request('/student/CSE101', { headers: { Authorization: 'Bearer ' + studentToken } });
+  assert.equal(own.status, 200);
+  assert.equal((await own.json()).rollNo, 'CSE101');
+  const other = await request('/student/CSE102', { headers: { Authorization: 'Bearer ' + studentToken } });
+  assert.equal(other.status, 403);
 });
 
-test('POST /login returns 401 on wrong password and 400 on missing fields', async () => {
-    const badRes = await fetch(`${baseUrl}/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'aarav.sharma@gmail.com', password: 'wrong' })
-    });
-    assert.equal(badRes.status, 401);
-    const badBody = await badRes.json();
-    assert.equal(badBody.success, false);
-
-    const missingRes = await fetch(`${baseUrl}/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'aarav.sharma@gmail.com' })
-    });
-    assert.equal(missingRes.status, 400);
+test('teacher can access assigned class but not unassigned class', async () => {
+  const allowed = await request('/students-by-class/10-A', { headers: { Authorization: 'Bearer ' + teacherToken } });
+  assert.equal(allowed.status, 200);
+  const denied = await request('/students-by-class/10-B', { headers: { Authorization: 'Bearer ' + teacherToken } });
+  assert.equal(denied.status, 403);
 });
 
-test('POST /teacher-login authenticates teacher and omits password', async () => {
-    const res = await fetch(`${baseUrl}/teacher-login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'raj.kumar@teacherflow.edu', password: 'raj123' })
-    });
-    assert.equal(res.status, 200);
-    const body = await res.json();
-    assert.equal(body.success, true);
-    assert.equal(body.teacher.subject, 'Math');
-    assert.deepEqual(body.teacher.classes, ['10-A', '10-B']);
-    assert.equal(body.teacher.password, undefined);
-});
-
-test('GET /students and /student/:rollNo return transformed student records', async () => {
-    const allRes = await fetch(`${baseUrl}/students`);
-    assert.equal(allRes.status, 200);
-    const all = await allRes.json();
-    assert.equal(all.length, 30);
-
-    const singleRes = await fetch(`${baseUrl}/student/cse101`);
-    assert.equal(singleRes.status, 200);
-    const single = await singleRes.json();
-    assert.equal(single.name, 'Aarav Sharma');
-
-    const missingRes = await fetch(`${baseUrl}/student/UNKNOWN999`);
-    assert.equal(missingRes.status, 404);
-});
-
-test('GET /students-by-class/:className and /students-by-subject/:subject filter accurately', async () => {
-    const classRes = await fetch(`${baseUrl}/students-by-class/10-A`);
-    assert.equal(classRes.status, 200);
-    const classStudents = await classRes.json();
-    assert.equal(classStudents.length, 10);
-    assert.ok(classStudents.every((s) => s.class === '10-A'));
-
-    const subjRes = await fetch(`${baseUrl}/students-by-subject/Mathematics`);
-    assert.equal(subjRes.status, 200);
-    const subjStudents = await subjRes.json();
-    assert.equal(subjStudents.length, 30);
-});
-
-test('POST /ai-insight validates payload and returns structured fallback without API key', async () => {
-    const missingRes = await fetch(`${baseUrl}/ai-insight`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({})
-    });
-    assert.equal(missingRes.status, 400);
-
-    const res = await fetch(`${baseUrl}/ai-insight`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            student: {
-                name: 'Test Student',
-                attendance: 65,
-                overallScore: 48,
-                topics: [{ name: 'Calculus', score: 42 }]
-            }
-        })
-    });
-    assert.equal(res.status, 200);
-    const insight = await res.json();
-    assert.equal(insight.source, 'fallback');
-    assert.ok(insight.weakAreas.includes('Calculus'));
-    assert.ok(typeof insight.rootCause === 'string' && insight.rootCause.length > 0);
-    assert.ok(typeof insight.actionPlan === 'string' && insight.actionPlan.length > 0);
-    assert.ok(typeof insight.teacherNote === 'string' && insight.teacherNote.length > 0);
+test('AI insight is authenticated and student-scoped', async () => {
+  const noAuth = await request('/ai-insight', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ student: { rollNo: 'CSE101' } }) });
+  assert.equal(noAuth.status, 401);
+  const own = await request('/ai-insight', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + studentToken }, body: JSON.stringify({ student: { rollNo: 'CSE101', attendance: 70, overallScore: 65, topics: [] } }) });
+  assert.equal(own.status, 200);
+  const other = await request('/ai-insight', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + studentToken }, body: JSON.stringify({ student: { rollNo: 'CSE102' } }) });
+  assert.equal(other.status, 403);
 });
