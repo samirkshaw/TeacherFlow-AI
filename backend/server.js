@@ -191,15 +191,16 @@ function authenticate(req, res, role) {
 }
 
 app.get('/students', requireAuth, requireTeacher, async (_req, res) => {
-    try { return res.json((await readJsonData('students.json')).map(transformStudentData)); }
+    try { const rows = await readJsonData('students.json'); return res.json(rows.filter(s => req.auth.classes?.includes(s.class)).map(transformStudentData)); }
     catch (err) { console.error('Error loading students:', err); return res.status(500).json({ error: 'Internal server error' }); }
 });
 app.get('/student/:rollNo', requireAuth, async (req, res) => {
-    if (req.auth.role !== 'teacher' && req.auth.rollNo !== String(req.params.rollNo).toUpperCase()) return res.status(403).json({ error: 'You may only access your own student record.' });
+    if (req.auth.role === 'student' && req.auth.rollNo !== String(req.params.rollNo).toUpperCase()) return res.status(403).json({ error: 'You may only access your own student record.' });
     try {
         const students = await readJsonData('students.json');
         const student = students.find(s => s.rollNo.toUpperCase() === String(req.params.rollNo).trim().toUpperCase());
         if (!student) return res.status(404).json({ error: 'Not found' });
+        if (req.auth.role === 'teacher' && !req.auth.classes?.includes(student.class)) return res.status(403).json({ error: 'Student is outside your assigned classes.' });
         return res.json(transformStudentData(student));
     } catch (err) { console.error('Error loading student:', err); return res.status(500).json({ error: 'Internal server error' }); }
 });
@@ -214,7 +215,7 @@ app.get('/students-by-subject/:subject', requireAuth, requireTeacher, async (req
     try {
         const mappedSubject = normalizeSubject(req.params.subject);
         const students = await readJsonData('students.json');
-        return res.json(students.filter(s => Array.isArray(s.scores) && s.scores.some(score => score.subject === mappedSubject)).map(transformStudentData));
+        return res.json(students.filter(s => req.auth.classes?.includes(s.class) && Array.isArray(s.scores) && s.scores.some(score => score.subject === mappedSubject)).map(transformStudentData));
     } catch (err) { console.error('Error loading subject students:', err); return res.status(500).json({ error: 'Internal server error' }); }
 });
 
