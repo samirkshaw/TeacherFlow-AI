@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -18,8 +19,47 @@ const SUBJECT_MAP = {
     Physics: 'Physics'
 };
 
-app.use(cors());
-app.use(express.json());
+app.use(cors({ origin: process.env.FRONTEND_ORIGIN || false, allowedHeaders: ['Content-Type', 'Authorization'] }));
+app.use(express.json({ limit: '32kb' }));
+
+const AUTH_SECRET = process.env.AUTH_SECRET;
+const AUTH_USERS = (() => {
+    try { return JSON.parse(process.env.TEACHERFLOW_USERS_JSON || '{}'); }
+    catch { throw new Error('TEACHERFLOW_USERS_JSON must be valid JSON'); }
+})();
+function verifyCredential(password, encoded) {
+    if (typeof encoded !== 'string' || !encoded.includes(':')) return false;
+    const [salt, expected] = encoded.split(':');
+    const actual = crypto.scryptSync(password, salt, 64).toString('hex');
+    const a = Buffer.from(actual, 'hex'), b = Buffer.from(expected, 'hex');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function issueToken(user) {
+    if (!AUTH_SECRET || AUTH_SECRET.length < 32) throw new Error('AUTH_SECRET must be configured with at least 32 characters');
+    const payload = Buffer.from(JSON.stringify({ sub: user.id, role: user.role, email: user.email, rollNo: user.rollNo, classes: user.classes || [], exp: Math.floor(Date.now()/1000)+8*3600 })).toString('base64url');
+    const sig = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('base64url');
+    return payload + '.' + sig;
+}
+function requireAuth(req, res, next) {
+    const token = (req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+    if (!token || !AUTH_SECRET || AUTH_SECRET.length < 32) return res.status(401).json({ error: 'Authentication required' });
+    const [payload, signature] = token.split('.');
+    const expected = crypto.createHmac('sha256', AUTH_SECRET).update(payload || '').digest();
+    let supplied;
+    try { supplied = Buffer.from(signature || '', 'base64url'); } catch { supplied = Buffer.alloc(0); }
+    if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) return res.status(401).json({ error: 'Invalid session' });
+    try {
+        const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+        if (!claims.sub || claims.exp < Math.floor(Date.now()/1000)) return res.status(401).json({ error: 'Session expired' });
+        req.auth = claims;
+        next();
+    } catch { return res.status(401).json({ error: 'Invalid session' }); }
+}
+function requireTeacher(req, res, next) {
+    if (req.auth?.role !== 'teacher') return res.status(403).json({ error: 'Teacher access required' });
+    next();
+}
+
 
 async function readJsonData(filename) {
     const dataPath = path.join(DATA_DIR, filename);
@@ -126,115 +166,59 @@ app.get(['/', '/health'], (_req, res) => {
     res.json({ status: 'ok', service: 'teacherflow-backend' });
 });
 
-app.post('/login', async (req, res) => {
+
+app.post('/login', (req, res) => authenticate(req, res, 'student'));
+app.post('/teacher-login', (req, res) => authenticate(req, res, 'teacher'));
+
+function authenticate(req, res, role) {
     const { email, password } = req.body || {};
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
         return res.status(400).json({ success: false, message: 'Email and password are required.' });
     }
+    if (!AUTH_SECRET || AUTH_SECRET.length < 32) {
+        return res.status(503).json({ success: false, message: 'Authentication is not configured on this deployment.' });
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+    const account = AUTH_USERS[normalizedEmail];
+    if (!account || account.role !== role || !verifyCredential(password, account.passwordHash)) {
+        return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+    }
+    const token = issueToken({ ...account, email: normalizedEmail });
+    if (role === 'teacher') {
+        return res.json({ success: true, token, teacher: { id: account.id, name: account.name, email: normalizedEmail, subject: account.subject, classes: account.classes || [] } });
+    }
+    return res.json({ success: true, token, student: { id: account.id, rollNo: account.rollNo } });
+}
 
-    const normalizedEmail = String(email).trim().toLowerCase();
+app.get('/students', requireAuth, requireTeacher, async (_req, res) => {
+    try { return res.json((await readJsonData('students.json')).map(transformStudentData)); }
+    catch (err) { console.error('Error loading students:', err); return res.status(500).json({ error: 'Internal server error' }); }
+});
+app.get('/student/:rollNo', requireAuth, async (req, res) => {
+    if (req.auth.role !== 'teacher' && req.auth.rollNo !== String(req.params.rollNo).toUpperCase()) return res.status(403).json({ error: 'You may only access your own student record.' });
     try {
         const students = await readJsonData('students.json');
-        const student = students.find(
-            s => s.email.toLowerCase() === normalizedEmail && s.password === password
-        );
-
-        if (!student) {
-            return res.status(401).json({ success: false, message: 'Invalid email or password' });
-        }
-
-        return res.json({ success: true, student: transformStudentData(student) });
-    } catch (err) {
-        console.error('Student login error:', err);
-        return res.status(500).json({ success: false, message: 'Internal server error' });
-    }
-});
-
-app.post('/teacher-login', async (req, res) => {
-    const { email, password } = req.body || {};
-    if (!email || !password) {
-        return res.status(400).json({ success: false, message: 'Email and password are required.' });
-    }
-
-    const normalizedEmail = String(email).trim().toLowerCase();
-    try {
-        const teachers = await readJsonData('teachers.json');
-        const teacher = teachers.find(
-            t => t.email.toLowerCase() === normalizedEmail && t.password === password
-        );
-
-        if (!teacher) {
-            return res.status(401).json({ success: false, message: 'Invalid teacher credentials' });
-        }
-
-        return res.json({
-            success: true,
-            teacher: {
-                id: teacher.id,
-                name: teacher.name,
-                email: teacher.email,
-                subject: teacher.subject,
-                classes: teacher.classes
-            }
-        });
-    } catch (err) {
-        console.error('Teacher login error:', err);
-        return res.status(500).json({ success: false, message: 'Internal server error' });
-    }
-});
-
-app.get('/students', async (_req, res) => {
-    try {
-        const students = await readJsonData('students.json');
-        return res.json(students.map(transformStudentData));
-    } catch (err) {
-        console.error('Error loading students:', err);
-        return res.status(500).json({ error: 'Internal server error' });
-    }
-});
-
-app.get('/student/:rollNo', async (req, res) => {
-    try {
-        const students = await readJsonData('students.json');
-        const roll = String(req.params.rollNo).trim().toUpperCase();
-        const student = students.find(s => s.rollNo.toUpperCase() === roll);
-
-        if (!student) {
-            return res.status(404).json({ error: 'Not found' });
-        }
+        const student = students.find(s => s.rollNo.toUpperCase() === String(req.params.rollNo).trim().toUpperCase());
+        if (!student) return res.status(404).json({ error: 'Not found' });
         return res.json(transformStudentData(student));
-    } catch (err) {
-        console.error('Error loading student:', err);
-        return res.status(500).json({ error: 'Internal server error' });
-    }
+    } catch (err) { console.error('Error loading student:', err); return res.status(500).json({ error: 'Internal server error' }); }
 });
-
-app.get('/students-by-class/:className', async (req, res) => {
+app.get('/students-by-class/:className', requireAuth, requireTeacher, async (req, res) => {
+    if (!req.auth.classes?.includes(req.params.className)) return res.status(403).json({ error: 'Class is not assigned to this teacher.' });
     try {
         const students = await readJsonData('students.json');
-        const filtered = students.filter(s => s.class === req.params.className);
-        return res.json(filtered.map(transformStudentData));
-    } catch (err) {
-        console.error('Error loading class students:', err);
-        return res.status(500).json({ error: 'Internal server error' });
-    }
+        return res.json(students.filter(s => s.class === req.params.className).map(transformStudentData));
+    } catch (err) { console.error('Error loading class students:', err); return res.status(500).json({ error: 'Internal server error' }); }
 });
-
-app.get('/students-by-subject/:subject', async (req, res) => {
+app.get('/students-by-subject/:subject', requireAuth, requireTeacher, async (req, res) => {
     try {
         const mappedSubject = normalizeSubject(req.params.subject);
         const students = await readJsonData('students.json');
-        const filtered = students.filter(
-            s => Array.isArray(s.scores) && s.scores.some(score => score.subject === mappedSubject)
-        );
-        return res.json(filtered.map(transformStudentData));
-    } catch (err) {
-        console.error('Error loading subject students:', err);
-        return res.status(500).json({ error: 'Internal server error' });
-    }
+        return res.json(students.filter(s => Array.isArray(s.scores) && s.scores.some(score => score.subject === mappedSubject)).map(transformStudentData));
+    } catch (err) { console.error('Error loading subject students:', err); return res.status(500).json({ error: 'Internal server error' }); }
 });
 
-app.post('/ai-insight', async (req, res) => {
+app.post('/ai-insight', requireAuth, requireTeacher, async (req, res) => {
     const { student } = req.body || {};
     if (!student || typeof student !== 'object') {
         return res.status(400).json({ error: 'Request body must include a student object.' });
