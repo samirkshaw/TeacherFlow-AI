@@ -1486,7 +1486,7 @@
     async function fetchWithRetry(url, retries = 3) {
         for (let i = 0; i < retries; i++) {
             try {
-                const res = await fetch(url);
+                const res = await fetch(url, { headers: { Authorization: `Bearer ${localStorage.getItem('authToken') || ''}` } });
                 if (res.ok) return res;
                 throw new Error('Not ok');
             } catch (err) {
@@ -1763,7 +1763,7 @@
       try {
         const res = await fetch(`${API_BASE}/ai-insight`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('authToken') || ''}` },
           body: JSON.stringify({ student: currentStudent })
         });
         const data = await res.json();
