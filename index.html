@@ -791,6 +791,7 @@
 
                     if (result.success) {
                         localStorage.setItem('userRole', 'teacher');
+                        localStorage.setItem('authToken', result.token);
                         localStorage.setItem('teacherData', JSON.stringify(result.teacher));
                         window.location.href = 'teacher-dashboard.html';
                     } else {
@@ -809,6 +810,7 @@
 
                     if (result.success) {
                         localStorage.setItem('userRole', 'student');
+                        localStorage.setItem('authToken', result.token);
                         localStorage.setItem('studentRoll', result.student.rollNo);
                         window.location.href = 'student-dashboard.html';
                     } else {
